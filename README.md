@@ -4,14 +4,16 @@ A Windows desktop app (Electron, React, TypeScript) for chatting and coding with
 
 ## The coding agent
 
-The model works in one folder that the user picks. It can list, read and write files and run terminal commands, but the user stays in control:
+The agent has four tools: list files, read a file, write a file and run a terminal command.
 
 | Rule | Where |
 |---|---|
-| Paths outside the chosen folder are blocked, including `../` and symbolic links | `src/main/security/sandbox.ts` |
-| Deleting files, writing more than ten files at once and every terminal command need the user's approval (automatic approval exists and is off by default) | `src/main/security/fileOps.ts`, `shell.ts` |
-| A backup and a log entry are made before a change, so it can be undone | `src/main/security/opLog.ts` |
+| File tools work only inside the folder the user picks; `../`, absolute paths and symbolic links that lead outside are blocked | `src/main/security/sandbox.ts` |
+| Every terminal command needs the user's approval (automatic approval exists and is off by default) | `src/main/security/shell.ts` |
+| A file is backed up and logged before it is overwritten | `src/main/security/opLog.ts` |
 | Python and JavaScript files written by the agent are checked for syntax errors and empty functions | `src/main/providers/agent.ts` |
+
+Known limits: single file writes do not ask for approval, and an approved terminal command can reach files outside the folder.
 
 ## Models
 
