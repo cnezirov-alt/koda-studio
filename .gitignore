@@ -1,0 +1,17 @@
+node_modules/
+out/
+out-types/
+dist/
+release/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets / user data — never commit
+config/local-config.json
+*.local
+.env
+.env.*
+test-results/
+playwright-report/
+playwright/.cache/

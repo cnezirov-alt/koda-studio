@@ -1,0 +1,138 @@
+{
+  "$comment": "Model strategy lives in config — NOT hardcoded in code. Edit this file (or config/local-config.json) to swap models/providers. 'prefer' arrays are substring hints; the app queries each provider's live /models endpoint and picks the first available model whose id matches a hint. This is why no exact model id is baked into the source.",
+  "app": {
+    "name": "Koda Studio",
+    "tagline": "Yerli AI İş Stansiyası"
+  },
+  "orchestration": {
+    "$note": "Proaktiv limit-aqreqasiya: hər provayder üçün lokal sliding-window büdcəsi. Limitə yaxın provayder sorğu göndərilmədən ötürülür — effektiv limit bütün provayderlərin cəmi olur. Rəqəmlər konservativ təxminlərdir, local-config.json ilə override et. Strategiya: sequential-failover (kontekst-daşımalı). Paralel subtask rejimi QƏSDƏN yoxdur — agent addımları bir-birindən asılıdır, paralellik etibarlılığı azaldır.",
+    "enabled": true,
+    "strategy": "sequential-failover",
+    "providers": {
+      "nvidia_nim": { "rpm": 36, "tpm": 400000 },
+      "openrouter": { "rpm": 16, "tpm": 150000 },
+      "deepseek": { "rpm": 30, "tpm": 300000 }
+    }
+  },
+  "limits": {
+    "maxConcurrentRequests": 2,
+    "requestTimeoutMs": 120000,
+    "modelListTtlMs": 300000,
+    "backoff": {
+      "initialMs": 1000,
+      "maxMs": 8000,
+      "factor": 2,
+      "maxRetries": 2
+    }
+  },
+  "providers": {
+    "nvidia_nim": {
+      "id": "nvidia_nim",
+      "label": "NVIDIA NIM",
+      "kind": "openai-compatible",
+      "baseUrl": "https://integrate.api.nvidia.com/v1",
+      "modelsPath": "/models",
+      "chatPath": "/chat/completions",
+      "authScheme": "Bearer",
+      "keyRef": "nvidia_nim",
+      "keyPageUrl": "https://build.nvidia.com/",
+      "keyInstructions": "build.nvidia.com -> giriş et -> istənilən modeli aç -> 'Get API Key' -> nvapi-... açarı kopyala",
+      "allowedDomains": ["integrate.api.nvidia.com", "build.nvidia.com"],
+      "extraHeaders": {}
+    },
+    "openrouter": {
+      "id": "openrouter",
+      "label": "OpenRouter (free)",
+      "kind": "openai-compatible",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "modelsPath": "/models",
+      "chatPath": "/chat/completions",
+      "authScheme": "Bearer",
+      "keyRef": "openrouter",
+      "keyPageUrl": "https://openrouter.ai/keys",
+      "keyInstructions": "openrouter.ai -> Sign in -> Keys -> Create Key -> sk-or-... kopyala. Pulsuz modellər ':free' ilə bitir.",
+      "allowedDomains": ["openrouter.ai"],
+      "freeOnly": true,
+      "extraHeaders": {
+        "HTTP-Referer": "https://kodastudio.local",
+        "X-Title": "Koda Studio"
+      }
+    },
+    "deepseek": {
+      "id": "deepseek",
+      "label": "DeepSeek",
+      "kind": "openai-compatible",
+      "baseUrl": "https://api.deepseek.com/v1",
+      "modelsPath": "/models",
+      "chatPath": "/chat/completions",
+      "authScheme": "Bearer",
+      "keyRef": "deepseek",
+      "keyPageUrl": "https://platform.deepseek.com/api_keys",
+      "keyInstructions": "platform.deepseek.com -> API Keys -> Create -> sk-... kopyala (ödənişlidir, kiçik balans tələb olunur).",
+      "allowedDomains": ["api.deepseek.com"],
+      "extraHeaders": {}
+    },
+    "kling": {
+      "id": "kling",
+      "label": "Kling AI (video, cloud)",
+      "kind": "video-cloud",
+      "baseUrl": "https://api.klingai.com",
+      "keyRef": "kling",
+      "keyPageUrl": "https://app.klingai.com/global/dev/",
+      "keyInstructions": "klingai.com -> Developer -> API Access -> AccessKey + SecretKey al. Gündəlik pulsuz kredit var, video su nişanlı ola bilər.",
+      "allowedDomains": ["api.klingai.com", "app.klingai.com"],
+      "watermark": true,
+      "extraHeaders": {}
+    },
+    "google_veo": {
+      "id": "google_veo",
+      "label": "Google Veo (video, cloud)",
+      "kind": "video-cloud",
+      "baseUrl": "https://generativelanguage.googleapis.com",
+      "keyRef": "google_veo",
+      "keyPageUrl": "https://aistudio.google.com/apikey",
+      "keyInstructions": "aistudio.google.com -> Get API key. Veo modeli üçün pulsuz kvota məhduddur, su nişanı (SynthID) tətbiq olunur.",
+      "allowedDomains": ["generativelanguage.googleapis.com", "aistudio.google.com"],
+      "watermark": true,
+      "extraHeaders": {}
+    }
+  },
+  "segments": {
+    "chat": {
+      "label": "Söhbət / Araşdırma / Office",
+      "$bench": "2026-07-11 (3-cü raund): mistral-large-3 HƏR raundda stabil əlaçı (420-452ms, AZ✓) → lider. glm-5.2 keyfiyyətlidir amma NIM-də tıxaclı (timeout/189s) → 4-cü; yavaşlıq-endirmə reyestri onu lazımda kənara qoyur. GLM-5.1/5.3, Kimi-K2.7, Qwen3-Coder/3.6 NIM kataloqunda YOXDUR (yoxlanıldı).",
+      "fallback": [
+        { "provider": "nvidia_nim", "prefer": ["mistralai/mistral-large-3-675b", "nvidia/nemotron-3-super-120b", "deepseek-ai/deepseek-v4-pro", "z-ai/glm-5", "openai/gpt-oss-120b"], "capabilities": ["chat"] },
+        { "provider": "openrouter", "prefer": ["nvidia/nemotron-3-super-120b-a12b:free", "openai/gpt-oss-120b:free", "meta-llama/llama-3.3-70b-instruct:free"], "capabilities": ["chat"] }
+      ]
+    },
+    "coding": {
+      "label": "Uzunmüddətli kodlaşdırma (agentik)",
+      "$bench": "2026-07-11 real agent testi (app.js yarat): gpt-oss 2.1s, mistral-large-3 3.4s, nemotron 4.8s, glm-5.2 189s (tıxac). minimax ÇIXARILIB (zombi). Sıra bu dataya əsaslanır.",
+      "fallback": [
+        { "provider": "nvidia_nim", "prefer": ["mistralai/mistral-large-3-675b", "openai/gpt-oss-120b", "nvidia/nemotron-3-super-120b", "z-ai/glm-5", "deepseek-ai/deepseek-v4-pro"], "capabilities": ["chat"] },
+        { "provider": "deepseek", "prefer": ["deepseek-chat", "deepseek-coder", "deepseek-reasoner"], "capabilities": ["chat"] },
+        { "provider": "openrouter", "prefer": ["nvidia/nemotron-3-super-120b-a12b:free", "qwen/qwen3-coder:free", "openai/gpt-oss-120b:free", "cohere/north-mini-code:free"], "capabilities": ["chat"] }
+      ]
+    },
+    "design": {
+      "label": "Qrafik dizayn / Frontend (şəkil->kod)",
+      "fallback": [
+        { "provider": "nvidia_nim", "prefer": ["meta/llama-3.2-90b-vision-instruct", "microsoft/phi-4-multimodal-instruct", "nvidia/nemotron-nano-12b-v2-vl", "meta/llama-3.2-11b-vision-instruct", "microsoft/phi-3-vision"], "capabilities": ["vision", "chat"] },
+        { "provider": "openrouter", "prefer": ["nvidia/nemotron-nano-12b-v2-vl:free"], "capabilities": ["vision", "chat"] }
+      ]
+    },
+    "video": {
+      "label": "Video yaradıcısı",
+      "selfHost": {
+        "prefer": ["wan2.1", "wan", "cogvideox", "hunyuanvideo"],
+        "minVramGb": 24,
+        "note": "24GB+ VRAM tələb olunur. Wan/CogVideoX kimi açıq modeli lokal serve et (ComfyUI/Diffusers)."
+      },
+      "cloud": [
+        { "provider": "kling", "note": "Gündəlik pulsuz kredit, su nişanlı ola bilər." },
+        { "provider": "google_veo", "note": "Pulsuz kvota məhdud, SynthID su nişanı." }
+      ]
+    }
+  }
+}
