@@ -31,4 +31,4 @@ Requires Node.js 20 or newer and Windows 10 or 11. Known limits are listed in [C
 
 Written in July 2026 and published here in December 2026, so the commit history starts with the finished version. The work log of each development round is in the changelog.
 
-Built with the help of AI coding tools.
+How this was built: I designed the system, made the technical decisions and tested the results. Most of the code was written with AI coding tools under my direction.
