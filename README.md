@@ -29,4 +29,6 @@ npm run build && npm run test:e2e
 
 Requires Node.js 20 or newer and Windows 10 or 11. Known limits are listed in [CHANGELOG.md](CHANGELOG.md) (Azerbaijani).
 
+Written in July 2026 and published here in December 2026, so the commit history starts with the finished version. The work log of each development round is in the changelog.
+
 Built with the help of AI coding tools.
